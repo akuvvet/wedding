@@ -36,7 +36,8 @@
     "submitDecline": "Absage mitteilen",
     "chooseFirst": "Bitte wählen Sie aus, ob Sie kommen können.",
     "choosePartySize": "Bitte wählen Sie aus, mit wie vielen Personen Sie kommen.",
-    "personCountOne": "1 Person"
+    "personCountOne": "1 Person",
+    "saveNote": "Notiz speichern"
   },
   "calendar": {
     "title": "Hochzeit von Zeynep und Enis",

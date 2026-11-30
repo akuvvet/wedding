@@ -36,7 +36,8 @@
     "submitDecline": "Send my regrets",
     "chooseFirst": "Please choose whether you can attend.",
     "choosePartySize": "Please choose how many people are coming.",
-    "personCountOne": "1 person"
+    "personCountOne": "1 person",
+    "saveNote": "Save note"
   },
   "calendar": {
     "title": "Wedding of Zeynep and Enis",

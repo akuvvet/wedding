@@ -36,7 +36,8 @@
     "submitDecline": "Katılamayacağımı bildir",
     "chooseFirst": "Lütfen katılıp katılamayacağınızı seçin.",
     "choosePartySize": "Lütfen kaç kişi geleceğinizi seçin.",
-    "personCountOne": "1 kişi"
+    "personCountOne": "1 kişi",
+    "saveNote": "Notu kaydet"
   },
   "calendar": {
     "title": "Zeynep ve Enis'in dügünü",

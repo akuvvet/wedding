@@ -123,8 +123,9 @@
             ><%= guest.rsvp_note || '' %></textarea>
           </div>
 
-          <button type="submit" id="rsvpSubmit" class="rsvp-submit">
-            <%= t('rsvp.submit') %>
+          <%# Secimler aninda kaydedilir; bu dugme yalnizca yanittan sonra not degisince gorunur. %>
+          <button type="submit" id="rsvpSubmit" class="rsvp-submit" hidden>
+            <%= t('rsvp.saveNote') %>
           </button>
         </form>
 
@@ -166,6 +167,14 @@
   const calendarSuggest = document.getElementById('calendarSuggest');
   const googleCalendarBtn = document.getElementById('googleCalendarBtn');
   const submitBtn = document.getElementById('rsvpSubmit');
+  const noteInput = document.getElementById('rsvpNote');
+  let answered = !!INITIAL_GUEST.answered;
+  let savedNote = noteInput.value.trim();
+  // "Notu kaydet" yalnizca davetli yanit verdikten sonra notu degistirirse gorunur.
+  function updateSaveNoteButton() {
+    submitBtn.hidden = !(answered && currentChoice() && noteInput.value.trim() !== savedNote);
+  }
+  noteInput.addEventListener('input', updateSaveNoteButton);
 
   function googleCalendarUrl() {
     const params = new URLSearchParams({
@@ -262,7 +271,8 @@
       calendarSuggest.hidden = !(choice === 'yes' && attendanceSaved);
       if (calendarSuggest.hidden) closeCalendarModal();
     }
-    submitBtn.textContent = choice === 'no' ? I18N.submitDecline : I18N.submit;
+    submitBtn.textContent = I18N.saveNote;
+    updateSaveNoteButton();
   }
 
   function setChoice(choice) {
@@ -306,7 +316,7 @@
     if (saving) return;
     const decline = choice === 'no';
     const guestId = Number(guestIdInput.value || INITIAL_GUEST.id);
-    const note = document.getElementById('rsvpNote').value.trim();
+    const note = noteInput.value.trim();
     saving = true;
     submitBtn.disabled = true;
     submitBtn.textContent = I18N.saving;
@@ -328,6 +338,8 @@
         return;
       }
       if (data.guest?.name) selectedGuestName.textContent = data.guest.name;
+      answered = true;
+      savedNote = note;
       attendanceSaved = !decline;
       if (Number(data.guest?.status) === 3 || Number(data.guest?.party_size) === 0) {
         attendanceSaved = false;
