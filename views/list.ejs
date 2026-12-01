@@ -300,7 +300,7 @@
       capacity: <%= Number(stats.capacity) || 0 %>
     };
     // Davet mesajinin imzasi: kullanici adi -> [ad, esinin adi, soyadi] ("ve" dile gore cevrilir).
-    const SIGNATURES = {"abdullah": ["Abdullah", "Selma", "Kuvvet"], "selma": ["Selma", "Abdullah", "Kuvvet"], "enis": ["Enis", "Zeynep", "Kuvvet"], "zeynep": ["Zeynep", "Enis", "Kuvvet"]};
+    const SIGNATURES = {"abdullah": ["Abdullah", "Selma", "Kuvvet"], "selma": ["Selma", "Abdullah", "Kuvvet"], "enis": ["Enis", "Zeynep", "Kuvvet"], "zeynep": ["Zeynep", "Enis", "Kuvvet"], "kemal": ["Kemal", "Ayşe", "Dağlı"]};
     // Admin: Duzenle penceresinde secilebilecek kullanicilar.
     const OWNERS = <%- safeJson(adminMode && typeof ownerOptions !== "undefined" ? ownerOptions.map((u) => ({ id: Number(u.id), name: String(u.username) })) : []) %>;
     const STATUS_LABEL = { 1: tx('common.status1'), 2: tx('common.status2'), 3: tx('common.status3') };
