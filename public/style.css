@@ -3178,3 +3178,217 @@ button.gl-track-chip.is-sent.via-both:hover {
         animation: none;
     }
 }
+
+/* Telefonla arama dugmesi */
+.gl-send-btn.tel {
+    gap: 0.25rem;
+    background: #e0f2fe;
+    border-color: #7dd3fc;
+    color: #075985;
+}
+
+.gl-send-btn.tel:hover {
+    background: #bae6fd;
+}
+
+/* Arama turu */
+.gl-btn-call {
+    background: #e0f2fe;
+    border-color: #7dd3fc;
+    color: #075985;
+}
+
+.gl-btn-call:hover:not(:disabled) {
+    background: #bae6fd;
+}
+
+.gl-btn-call b {
+    margin-left: 0.2rem;
+    padding: 0 0.4rem;
+    border-radius: 999px;
+    background: #0369a1;
+    color: #fff;
+    font-size: 0.72rem;
+}
+
+.gl-call-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1rem 1.25rem 1.25rem;
+}
+
+.gl-call-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.gl-call-progress {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #64748b;
+}
+
+.gl-call-x {
+    padding: 0 0.25rem;
+    border: 0;
+    background: none;
+    color: #64748b;
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.gl-call-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.gl-call-card[hidden],
+.gl-call-done[hidden] {
+    display: none;
+}
+
+.gl-call-name {
+    margin: 0;
+    font-size: 1.3rem;
+    font-weight: 700;
+}
+
+.gl-call-meta {
+    margin: 0;
+    font-size: 0.8rem;
+    color: #475569;
+}
+
+.gl-call-note {
+    margin: 0;
+    padding: 0.35rem 0.6rem;
+    border-radius: 0.5rem;
+    background: #fef9c3;
+    color: #713f12;
+    font-size: 0.8rem;
+}
+
+.gl-call-prev {
+    margin: 0;
+    font-size: 0.75rem;
+    color: #b45309;
+}
+
+.gl-call-dial {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.85rem 1rem;
+    border-radius: 0.75rem;
+    background: #0284c7;
+    color: #fff;
+    font-size: 1.05rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.gl-call-dial:hover {
+    background: #0369a1;
+}
+
+.gl-call-dial small {
+    font-size: 0.8rem;
+    font-weight: 500;
+    opacity: 0.85;
+}
+
+.gl-call-q {
+    margin: 0.3rem 0 0;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #475569;
+}
+
+.gl-call-party {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0.4rem;
+}
+
+.gl-call-n {
+    padding: 0.6rem 0;
+    border: 1px solid #86efac;
+    border-radius: 0.6rem;
+    background: #dcfce7;
+    color: #166534;
+    font: inherit;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.gl-call-n:hover:not(:disabled) {
+    background: #bbf7d0;
+}
+
+.gl-call-results {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.4rem;
+}
+
+.gl-call-res {
+    padding: 0.6rem 0.3rem;
+    border: 1px solid;
+    border-radius: 0.6rem;
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.gl-call-res.no {
+    background: #ffe4e6;
+    border-color: #fda4af;
+    color: #9f1239;
+}
+
+.gl-call-res.missed {
+    background: #fef3c7;
+    border-color: #fcd34d;
+    color: #92400e;
+}
+
+.gl-call-res.skip {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+    color: #334155;
+}
+
+.gl-call-n:disabled,
+.gl-call-res:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.gl-call-done {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.8rem;
+    padding: 1rem 0;
+    font-weight: 600;
+    text-align: center;
+}
+
+.gl-track-chip.is-call {
+    background: #e0f2fe;
+    border-color: #7dd3fc;
+    color: #075985;
+}
+
+.gl-track-chip.is-call.is-missed {
+    background: #fef3c7;
+    border-color: #fcd34d;
+    color: #92400e;
+}

@@ -297,6 +297,16 @@ async function ensureGuestRsvpColumns() {
   if (!names.has("calendar_count")) {
     await pool.query("ALTER TABLE guests ADD COLUMN calendar_count INT UNSIGNED NOT NULL DEFAULT 0");
   }
+  // Arama turu: kac kez arandi, son arama zamani ve sonucu (yes / no / noanswer).
+  if (!names.has("call_count")) {
+    await pool.query("ALTER TABLE guests ADD COLUMN call_count INT UNSIGNED NOT NULL DEFAULT 0");
+  }
+  if (!names.has("call_at")) {
+    await pool.query("ALTER TABLE guests ADD COLUMN call_at TIMESTAMP NULL DEFAULT NULL");
+  }
+  if (!names.has("call_result")) {
+    await pool.query("ALTER TABLE guests ADD COLUMN call_result VARCHAR(16) DEFAULT NULL");
+  }
   const [indexes] = await pool.query("SHOW INDEX FROM guests WHERE Key_name = 'idx_guests_invite_token'");
   if (!indexes.length) {
     await pool.query("CREATE UNIQUE INDEX idx_guests_invite_token ON guests (invite_token)");
@@ -643,11 +653,11 @@ app.get("/list", requireLogin, async (req, res) => {
     const admin = isAdmin(req);
     const baseUrl = getPublicBaseUrl(req);
     const guestSql = viewer
-      ? `SELECT g.id, g.name, g.phone, g.email, g.city, g.status, g.user_id, g.invite_token, g.party_size, g.rsvp_note, g.rsvp_at, g.invite_sent_at, g.invite_sent_via, g.invite_opened_at, g.invite_open_count, g.invite_copied_at, g.calendar_at, g.calendar_via, g.calendar_count, g.panel_note, g.max_party, u.username AS kullanici
+      ? `SELECT g.id, g.name, g.phone, g.email, g.city, g.status, g.user_id, g.invite_token, g.party_size, g.rsvp_note, g.rsvp_at, g.invite_sent_at, g.invite_sent_via, g.invite_opened_at, g.invite_open_count, g.invite_copied_at, g.calendar_at, g.calendar_via, g.calendar_count, g.call_count, g.call_at, g.call_result, g.panel_note, g.max_party, u.username AS kullanici
          FROM guests g
          LEFT JOIN users u ON u.id = g.user_id
          ORDER BY g.name ASC, g.id ASC`
-      : `SELECT g.id, g.name, g.phone, g.email, g.city, g.status, g.user_id, g.invite_token, g.party_size, g.rsvp_note, g.rsvp_at, g.invite_sent_at, g.invite_sent_via, g.invite_opened_at, g.invite_open_count, g.invite_copied_at, g.calendar_at, g.calendar_via, g.calendar_count, g.panel_note, g.max_party, u.username AS kullanici
+      : `SELECT g.id, g.name, g.phone, g.email, g.city, g.status, g.user_id, g.invite_token, g.party_size, g.rsvp_note, g.rsvp_at, g.invite_sent_at, g.invite_sent_via, g.invite_opened_at, g.invite_open_count, g.invite_copied_at, g.calendar_at, g.calendar_via, g.calendar_count, g.call_count, g.call_at, g.call_result, g.panel_note, g.max_party, u.username AS kullanici
          FROM guests g
          LEFT JOIN users u ON u.id = g.user_id
          ORDER BY g.name ASC, g.id ASC`;
@@ -985,6 +995,43 @@ async function handleGuestSave(req, res) {
 
 app.put("/api/guest/:id", requireEditor, handleGuestSave);
 app.post("/api/guest/:id", requireEditor, handleGuestSave);
+
+// Arama turu: telefonda alinan yanit panelden kaydedilir; "ulasilamadi" yalnizca aramayi sayar.
+app.post("/api/guest/:id/call", requireEditor, async (req, res) => {
+  const id = Number(req.params.id || 0);
+  const result = String(req.body.result || "");
+  if (!id || !["yes", "no", "noanswer"].includes(result)) {
+    return res.status(422).json({ success: false, message: req.t("panel.api.invalidData") });
+  }
+  try {
+    const [rows] = await pool.query("SELECT user_id, max_party FROM guests WHERE id = ? LIMIT 1", [id]);
+    const guest = rows[0];
+    if (!guest) {
+      return res.status(404).json({ success: false, message: req.t("panel.api.notFound") });
+    }
+    if (!canManageGuest(req, guest.user_id == null ? null : Number(guest.user_id))) {
+      return res.status(403).json({ success: false, message: req.t("panel.api.noUpdatePermission") });
+    }
+    const callSet = "call_count = call_count + 1, call_at = CURRENT_TIMESTAMP, call_result = ?";
+    if (result === "yes") {
+      const partySize = Number(req.body.party_size);
+      const max = Math.min(5, Number(guest.max_party || 0) || 5);
+      if (!Number.isInteger(partySize) || partySize < 1 || partySize > max) {
+        return res.status(422).json({ success: false, message: req.t("panel.api.invalidData") });
+      }
+      await pool.query(`UPDATE guests SET party_size = ?, status = 1, rsvp_at = CURRENT_TIMESTAMP, ${callSet} WHERE id = ?`, [partySize, result, id]);
+      return res.json({ success: true, result, party_size: partySize, status: 1 });
+    }
+    if (result === "no") {
+      await pool.query(`UPDATE guests SET party_size = 0, status = 3, rsvp_at = CURRENT_TIMESTAMP, ${callSet} WHERE id = ?`, [result, id]);
+      return res.json({ success: true, result, party_size: 0, status: 3 });
+    }
+    await pool.query(`UPDATE guests SET ${callSet} WHERE id = ?`, [result, id]);
+    return res.json({ success: true, result });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: req.t("panel.api.serverError", { msg: err.message }) });
+  }
+});
 
 // Davet linki kopyalandiginda isaretlenir (listede dugme yesil gorunur).
 app.post("/api/guest/:id/copied", requireEditor, async (req, res) => {

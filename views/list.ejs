@@ -45,6 +45,9 @@
         calAt: g.calendar_at || null,
         calVia: g.calendar_via || "",
         calCount: Number(g.calendar_count || 0),
+        calls: Number(g.call_count || 0),
+        callAt: g.call_at || null,
+        callResult: g.call_result || "",
         url: g.invite_token ? `${base}/davet/${g.invite_token}` : "",
         can
       };
@@ -69,6 +72,7 @@
         </label>
         <% } %>
         <% if (!viewerMode) { %>
+        <button type="button" class="gl-btn gl-btn-call" id="glCallTour" title="<%= T('list.callTourTitle') %>"><%= T('list.callTour') %> <b id="glCallTourCount">0</b></button>
         <span class="gl-tipwrap">
           <button type="button" class="gl-btn" id="glImportBtn" aria-describedby="glImportTip"><%= T('list.importBtn') %></button>
           <span class="gl-tip" id="glImportTip" role="tooltip">
@@ -256,6 +260,33 @@
     <datalist id="glCityList"></datalist>
   </dialog>
 
+  <dialog class="gl-dialog gl-call" id="glCall" aria-labelledby="glCallName">
+    <div class="gl-call-inner">
+      <div class="gl-call-top">
+        <span class="gl-call-progress" id="glCallProgress"></span>
+        <button type="button" class="gl-call-x" id="glCallClose" aria-label="<%= T('list.callClose') %>">&times;</button>
+      </div>
+      <div class="gl-call-card" id="glCallCard">
+        <h2 class="gl-call-name" id="glCallName"></h2>
+        <p class="gl-call-meta" id="glCallMeta"></p>
+        <p class="gl-call-note" id="glCallNote" hidden></p>
+        <p class="gl-call-prev" id="glCallPrev" hidden></p>
+        <a class="gl-call-dial" id="glCallDial" href="#"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z"/></svg><span><%= T('list.call') %></span><small id="glCallPhone"></small></a>
+        <p class="gl-call-q"><%= T('list.callComing') %></p>
+        <div class="gl-call-party" id="glCallParty"></div>
+        <div class="gl-call-results">
+          <button type="button" class="gl-call-res no" data-r="no"><%= T('list.callResNo') %></button>
+          <button type="button" class="gl-call-res missed" data-r="noanswer"><%= T('list.callResNoAnswer') %></button>
+          <button type="button" class="gl-call-res skip" data-r="skip" id="glCallSkip" title="<%= T('list.callSkipTitle') %>"><%= T('list.callSkip') %></button>
+        </div>
+      </div>
+      <div class="gl-call-done" id="glCallDone" hidden>
+        <p><%= T('list.callDone') %></p>
+        <button type="button" class="gl-btn gl-btn-primary" id="glCallDoneClose"><%= T('list.callClose') %></button>
+      </div>
+    </div>
+  </dialog>
+
   <dialog class="gl-dialog gl-dialog-wide" id="glImport">
     <form id="glImportForm" novalidate>
       <h2><%= T('list.importTitle') %></h2>
@@ -304,6 +335,7 @@
     // Admin: Duzenle penceresinde secilebilecek kullanicilar.
     const OWNERS = <%- safeJson(adminMode && typeof ownerOptions !== "undefined" ? ownerOptions.map((u) => ({ id: Number(u.id), name: String(u.username) })) : []) %>;
     const STATUS_LABEL = { 1: tx('common.status1'), 2: tx('common.status2'), 3: tx('common.status3') };
+    const CALL_RESULT = { yes: tx('list.callResYes'), no: tx('list.callResNo'), noanswer: tx('list.callResNoAnswer') };
     const STORE_KEY = 'guestListState.v1' + BASE;
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -485,6 +517,11 @@
         out.push(nr
           ? `<a class="gl-send-btn wa" data-act="send" data-via="whatsapp" target="_blank" rel="noopener noreferrer" href="https://wa.me/${nr}?text=${encodeURIComponent(text)}" title="${esc(tx('list.sendWhatsappTitle'))}">WhatsApp</a>`
           : off('WhatsApp'));
+        // Telefonla arama: yalnizca kaydi yonetebilen kullanici numarayi gorur.
+        const tel = g.can ? waNumber(g.phone) : '';
+        out.push(tel
+          ? `<a class="gl-send-btn tel" href="tel:+${tel}" title="${esc(tx('list.callTitle', { phone: g.phone }))}"><svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z"/></svg>${esc(tx('list.call'))}</a>`
+          : off(tx('list.call')));
       }
       if (g.hasEmail) {
         out.push(g.can && g.url && g.email
@@ -554,7 +591,12 @@
       const cal = g.calAt
         ? `<span class="gl-track-chip is-cal" title="${esc(tx('list.trackCalendarTitle', { date: full(g.calAt), via: calVia, n: Math.max(1, g.calCount) }))}">${esc(tx('list.trackCalendar'))} · ${day(g.calAt)}${g.calCount > 1 ? ` · ${g.calCount}×` : ''}</span>`
         : '';
-      if (g.rsvp && !g.sentAt && !g.openedAt) return cal ? `<div class="gl-track">${cal}</div>` : '';
+      // Arama turu: kac kez arandi; ulasilamadiysa sonuc da gorunur.
+      const callRes = CALL_RESULT[g.callResult] || '';
+      const call = g.calls > 0
+        ? `<span class="gl-track-chip is-call${g.callResult === 'noanswer' ? ' is-missed' : ''}" title="${esc(tx('list.callChipTitle', { n: g.calls, date: g.callAt ? full(g.callAt) : '', result: callRes }))}">${esc(tx('list.callChip'))}${g.calls > 1 ? ` · ${g.calls}×` : ''}${g.callResult === 'noanswer' ? ` · ${esc(callRes)}` : ''}</span>`
+        : '';
+      if (g.rsvp && !g.sentAt && !g.openedAt) return (cal || call) ? `<div class="gl-track">${cal}${call}</div>` : '';
       const vias = String(g.sentVia || '').split(',').filter(Boolean);
       const via = vias.map((x) => ({ whatsapp: 'WhatsApp', email: tx('common.email'), manual: tx('list.viaManual') }[x] || '')).filter(Boolean).join(' + ');
       // Renk gonderim yoluna gore: WhatsApp yesil, e-posta mor, ikisi birden yari yariya.
@@ -580,6 +622,7 @@
         out.push(`<span class="gl-track-chip is-off">${esc(tx('list.trackNotOpened'))}</span>`);
       }
       if (cal) out.push(cal);
+      if (call) out.push(call);
       return `<div class="gl-track">${out.join('')}</div>`;
     }
     function rowHtml(g) {
@@ -633,6 +676,7 @@
       const sortSel = $('glSortSelect');
       sortSel.value = `${st.sortKey}:${st.sortDir}`;
       if (sortSel.selectedIndex < 0) sortSel.value = `${st.sortKey}:1`;
+      updateCallTour();
       persist();
     }
     function refreshAll() { renderKpis(); renderFilterOptions(); render(); }
@@ -767,6 +811,91 @@
         toast(err.message, true);
       }
     });
+
+    /* ---------- Arama turu ---------- */
+    // Sira: su anki filtre ve siralama; yalnizca yonetilebilen, telefonu olan ve yanit vermemis davetliler.
+    function callCandidates() {
+      return sortRows(filtered()).filter((g) => g.can && g.hasPhone && waNumber(g.phone) && rsvpState(g) === 'wait');
+    }
+    function updateCallTour() {
+      const btn = $('glCallTour');
+      if (!btn) return;
+      const n = callCandidates().length;
+      $('glCallTourCount').textContent = n;
+      btn.disabled = n === 0;
+      btn.title = n ? tx('list.callTourTitle') : tx('list.callTourEmpty');
+    }
+    const callDlg = $('glCall');
+    let callQueue = [];
+    let callBusy = false;
+    function showCallCard() {
+      const g = callQueue[0];
+      $('glCallDone').hidden = !!g;
+      $('glCallCard').hidden = !g;
+      $('glCallProgress').textContent = g ? tx('list.callLeft', { n: callQueue.length }) : '';
+      if (!g) return;
+      $('glCallName').textContent = g.name;
+      const invite = { none: tx('list.trackNotSent'), sent: `${tx('list.trackSent')} · ${tx('list.trackNotOpened')}`, opened: tx('list.trackOpened') }[inviteState(g)] || '';
+      $('glCallMeta').textContent = [g.city, g.owner ? `${tx('common.user')}: ${g.owner}` : '', invite].filter(Boolean).join(' · ');
+      $('glCallNote').textContent = g.pnote || '';
+      $('glCallNote').hidden = !g.pnote;
+      const when = g.callAt ? new Date(g.callAt).toLocaleString(DATE_LOCALE, { dateStyle: 'medium', timeStyle: 'short' }) : '';
+      $('glCallPrev').textContent = g.calls ? tx('list.callPrev', { n: g.calls, date: when, result: CALL_RESULT[g.callResult] || '' }) : '';
+      $('glCallPrev').hidden = !g.calls;
+      $('glCallDial').href = 'tel:+' + waNumber(g.phone);
+      $('glCallPhone').textContent = g.phone;
+      const max = Math.min(5, g.maxParty || 5);
+      $('glCallParty').innerHTML = Array.from({ length: max }, (_, i) => `<button type="button" class="gl-call-n" data-r="yes" data-n="${i + 1}">${i + 1}</button>`).join('');
+      $('glCallSkip').disabled = callQueue.length < 2;
+    }
+    function openCallTour() {
+      callQueue = callCandidates();
+      if (!callQueue.length) { toast(tx('list.callTourEmpty')); return; }
+      showCallCard();
+      if (!callDlg.open) callDlg.showModal();
+    }
+    async function saveCallResult(result, n) {
+      const g = callQueue[0];
+      if (!g || callBusy) return;
+      if (result === 'skip') {
+        // Sonra aranacak: turun sonuna gider, hicbir sey kaydedilmez.
+        callQueue.push(callQueue.shift());
+        showCallCard();
+        return;
+      }
+      callBusy = true;
+      callDlg.querySelectorAll('button[data-r]').forEach((b) => { b.disabled = true; });
+      try {
+        await api(`/api/guest/${g.id}/call`, 'POST', { result, party_size: n });
+        g.calls += 1;
+        g.callAt = new Date().toISOString();
+        g.callResult = result;
+        if (result === 'yes' || result === 'no') {
+          g.party = result === 'yes' ? n : 0;
+          g.status = result === 'yes' ? 1 : 3;
+          g.rsvp = true;
+          g.rsvpAt = g.callAt;
+        }
+        toast(result === 'noanswer' ? tx('list.callNoAnswerSaved', { name: g.name }) : tx('list.callSaved', { name: g.name }));
+        callQueue.shift();
+        refreshAll();
+      } catch (err) {
+        toast(err.message, true);
+      } finally {
+        callBusy = false;
+        callDlg.querySelectorAll('button[data-r]').forEach((b) => { b.disabled = false; });
+        showCallCard();
+      }
+    }
+    if (callDlg) {
+      $('glCallTour').addEventListener('click', openCallTour);
+      $('glCallClose').addEventListener('click', () => callDlg.close());
+      $('glCallDoneClose').addEventListener('click', () => callDlg.close());
+      callDlg.addEventListener('click', (e) => {
+        const b = e.target.closest('button[data-r]');
+        if (b && !b.disabled) saveCallResult(b.dataset.r, Number(b.dataset.n || 0));
+      });
+    }
 
     /* ---------- Duzenleme penceresi ---------- */
     const dlg = $('glEdit');
