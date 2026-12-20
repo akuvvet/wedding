@@ -48,6 +48,8 @@
         calls: Number(g.call_count || 0),
         callAt: g.call_at || null,
         callResult: g.call_result || "",
+        remindCount: Number(g.remind_count || 0),
+        remindAt: g.remind_at || null,
         url: g.invite_token ? `${base}/davet/${g.invite_token}` : "",
         can
       };
@@ -522,6 +524,12 @@
         out.push(tel
           ? `<a class="gl-send-btn tel" href="tel:+${tel}" title="${esc(tx('list.callTitle', { phone: g.phone }))}"><svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z"/></svg>${esc(tx('list.call'))}</a>`
           : off(tx('list.call')));
+        // Samimi hatirlatma: davet gonderildi ama acilmadi ya da acildi ama yanit yok.
+        const state = inviteState(g);
+        if (tel && g.url && (state === 'sent' || state === 'opened')) {
+          const remindText = tx(state === 'opened' ? 'list.remindOpened' : 'list.remindNotOpened', { name: g.name, sender, url: `${g.url}?lang=${LOCALE}` });
+          out.push(`<a class="gl-send-btn remind" data-act="remind" target="_blank" rel="noopener noreferrer" href="https://wa.me/${tel}?text=${encodeURIComponent(remindText)}" title="${esc(tx(state === 'opened' ? 'list.remindTitleOpened' : 'list.remindTitleNotOpened'))}"><svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><path fill="currentColor" d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-1.7 1.7A1 1 0 0 0 4 19.4h16a1 1 0 0 0 .7-1.7z"/></svg>${esc(tx('list.remind'))}</a>`);
+        }
       }
       if (g.hasEmail) {
         out.push(g.can && g.url && g.email
@@ -620,6 +628,9 @@
         out.push(`<span class="gl-track-chip is-opened" title="${esc(tx('list.trackOpenedTitle', { date: full(g.openedAt), n: Math.max(1, g.opens) }))}">${esc(tx('list.trackOpened'))} · ${day(g.openedAt)}${times}</span>`);
       } else if (g.sentAt && !g.rsvp) {
         out.push(`<span class="gl-track-chip is-off">${esc(tx('list.trackNotOpened'))}</span>`);
+      }
+      if (g.remindAt) {
+        out.push(`<span class="gl-track-chip is-remind" title="${esc(tx('list.remindChipTitle', { date: full(g.remindAt), n: Math.max(1, g.remindCount) }))}">${esc(tx('list.remindChip'))} · ${day(g.remindAt)}${g.remindCount > 1 ? ` · ${g.remindCount}×` : ''}</span>`);
       }
       if (cal) out.push(cal);
       if (call) out.push(call);
@@ -749,6 +760,24 @@
       const g = GUESTS.find((x) => x.id === Number(btn.closest('tr').dataset.id));
       if (!g) return;
       const act = btn.dataset.act;
+      if (act === 'remind') {
+        // WhatsApp normal acilir; hatirlatma arka planda kaydedilir.
+        const before = { remindAt: g.remindAt, remindCount: g.remindCount };
+        g.remindAt = new Date().toISOString();
+        g.remindCount += 1;
+        setTimeout(refreshAll, 0);
+        fetch(BASE + `/api/guest/${g.id}/reminded`, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: '{}' })
+          .then((res) => {
+            if (!res.ok) throw new Error(String(res.status));
+            toast(tx('list.remindMarked', { name: g.name }));
+          })
+          .catch(() => {
+            Object.assign(g, before);
+            refreshAll();
+            toast(tx('list.trackSaveFailed'), true);
+          });
+        return;
+      }
       if (act === 'send') {
         // Baglanti normal sekilde acilir (WhatsApp / e-posta); kayit arka planda "gonderildi" olarak isaretlenir.
         const via = btn.dataset.via;

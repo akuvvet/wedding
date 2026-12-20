@@ -307,6 +307,13 @@ async function ensureGuestRsvpColumns() {
   if (!names.has("call_result")) {
     await pool.query("ALTER TABLE guests ADD COLUMN call_result VARCHAR(16) DEFAULT NULL");
   }
+  // Hatirlatma: kac kez ve en son ne zaman WhatsApp ile hatirlatildi.
+  if (!names.has("remind_count")) {
+    await pool.query("ALTER TABLE guests ADD COLUMN remind_count INT UNSIGNED NOT NULL DEFAULT 0");
+  }
+  if (!names.has("remind_at")) {
+    await pool.query("ALTER TABLE guests ADD COLUMN remind_at TIMESTAMP NULL DEFAULT NULL");
+  }
   const [indexes] = await pool.query("SHOW INDEX FROM guests WHERE Key_name = 'idx_guests_invite_token'");
   if (!indexes.length) {
     await pool.query("CREATE UNIQUE INDEX idx_guests_invite_token ON guests (invite_token)");
@@ -653,11 +660,11 @@ app.get("/list", requireLogin, async (req, res) => {
     const admin = isAdmin(req);
     const baseUrl = getPublicBaseUrl(req);
     const guestSql = viewer
-      ? `SELECT g.id, g.name, g.phone, g.email, g.city, g.status, g.user_id, g.invite_token, g.party_size, g.rsvp_note, g.rsvp_at, g.invite_sent_at, g.invite_sent_via, g.invite_opened_at, g.invite_open_count, g.invite_copied_at, g.calendar_at, g.calendar_via, g.calendar_count, g.call_count, g.call_at, g.call_result, g.panel_note, g.max_party, u.username AS kullanici
+      ? `SELECT g.id, g.name, g.phone, g.email, g.city, g.status, g.user_id, g.invite_token, g.party_size, g.rsvp_note, g.rsvp_at, g.invite_sent_at, g.invite_sent_via, g.invite_opened_at, g.invite_open_count, g.invite_copied_at, g.calendar_at, g.calendar_via, g.calendar_count, g.call_count, g.call_at, g.call_result, g.remind_count, g.remind_at, g.panel_note, g.max_party, u.username AS kullanici
          FROM guests g
          LEFT JOIN users u ON u.id = g.user_id
          ORDER BY g.name ASC, g.id ASC`
-      : `SELECT g.id, g.name, g.phone, g.email, g.city, g.status, g.user_id, g.invite_token, g.party_size, g.rsvp_note, g.rsvp_at, g.invite_sent_at, g.invite_sent_via, g.invite_opened_at, g.invite_open_count, g.invite_copied_at, g.calendar_at, g.calendar_via, g.calendar_count, g.call_count, g.call_at, g.call_result, g.panel_note, g.max_party, u.username AS kullanici
+      : `SELECT g.id, g.name, g.phone, g.email, g.city, g.status, g.user_id, g.invite_token, g.party_size, g.rsvp_note, g.rsvp_at, g.invite_sent_at, g.invite_sent_via, g.invite_opened_at, g.invite_open_count, g.invite_copied_at, g.calendar_at, g.calendar_via, g.calendar_count, g.call_count, g.call_at, g.call_result, g.remind_count, g.remind_at, g.panel_note, g.max_party, u.username AS kullanici
          FROM guests g
          LEFT JOIN users u ON u.id = g.user_id
          ORDER BY g.name ASC, g.id ASC`;
@@ -995,6 +1002,28 @@ async function handleGuestSave(req, res) {
 
 app.put("/api/guest/:id", requireEditor, handleGuestSave);
 app.post("/api/guest/:id", requireEditor, handleGuestSave);
+
+// Hatirlatma: WhatsApp hatirlatma dugmesine basilinca sayilir (listede "Hatirlatildi").
+app.post("/api/guest/:id/reminded", requireEditor, async (req, res) => {
+  const id = Number(req.params.id || 0);
+  if (!id) {
+    return res.status(422).json({ success: false, message: req.t("panel.api.invalidData") });
+  }
+  try {
+    const [rows] = await pool.query("SELECT user_id FROM guests WHERE id = ? LIMIT 1", [id]);
+    const guest = rows[0];
+    if (!guest) {
+      return res.status(404).json({ success: false, message: req.t("panel.api.notFound") });
+    }
+    if (!canManageGuest(req, guest.user_id == null ? null : Number(guest.user_id))) {
+      return res.status(403).json({ success: false, message: req.t("panel.api.noUpdatePermission") });
+    }
+    await pool.query("UPDATE guests SET remind_count = remind_count + 1, remind_at = CURRENT_TIMESTAMP WHERE id = ?", [id]);
+    return res.json({ success: true });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: req.t("panel.api.serverError", { msg: err.message }) });
+  }
+});
 
 // Arama turu: telefonda alinan yanit panelden kaydedilir; "ulasilamadi" yalnizca aramayi sayar.
 app.post("/api/guest/:id/call", requireEditor, async (req, res) => {

@@ -3392,3 +3392,21 @@ button.gl-track-chip.is-sent.via-both:hover {
     border-color: #fcd34d;
     color: #92400e;
 }
+
+/* Hatirlatma dugmesi ve isareti */
+.gl-send-btn.remind {
+    gap: 0.25rem;
+    background: #fef3c7;
+    border-color: #fcd34d;
+    color: #92400e;
+}
+
+.gl-send-btn.remind:hover {
+    background: #fde68a;
+}
+
+.gl-track-chip.is-remind {
+    background: #fef3c7;
+    border-color: #fcd34d;
+    color: #92400e;
+}
