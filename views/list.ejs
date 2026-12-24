@@ -511,13 +511,15 @@
         ? [sig[0], tx('list.signAnd'), sig[1], sig[2]].filter(Boolean).join(' ')
         : (CFG.meName ? CFG.meName.charAt(0).toUpperCase() + CFG.meName.slice(1) : '');
       const text = tx('list.inviteMessage', { name: g.name, sender, url: `${g.url}?lang=${LOCALE}` });
+      // WhatsApp: en ustte kalin yazili cift isimleri ve tarih; davetiye acilmadan sohbet onizlemesinde gorunur.
+      const waHead = `${tx('list.waHeader')}\n\n`;
       // E-posta programlari (or. Outlook) satir sonu olarak CRLF bekler; yalniz LF ile bos satirlar kaybolur.
       const mailText = text.replace(/\r?\n/g, '\r\n');
       const out = [];
       if (g.hasPhone) {
         const nr = g.can && g.url ? waNumber(g.phone) : '';
         out.push(nr
-          ? `<a class="gl-send-btn wa" data-act="send" data-via="whatsapp" target="_blank" rel="noopener noreferrer" href="https://wa.me/${nr}?text=${encodeURIComponent(text)}" title="${esc(tx('list.sendWhatsappTitle'))}">WhatsApp</a>`
+          ? `<a class="gl-send-btn wa" data-act="send" data-via="whatsapp" target="_blank" rel="noopener noreferrer" href="https://wa.me/${nr}?text=${encodeURIComponent(waHead + text)}" title="${esc(tx('list.sendWhatsappTitle'))}">WhatsApp</a>`
           : off('WhatsApp'));
         // Telefonla arama: yalnizca kaydi yonetebilen kullanici numarayi gorur.
         const tel = g.can ? waNumber(g.phone) : '';
@@ -528,7 +530,7 @@
         const state = inviteState(g);
         if (tel && g.url && (state === 'sent' || state === 'opened')) {
           const remindText = tx(state === 'opened' ? 'list.remindOpened' : 'list.remindNotOpened', { name: g.name, sender, url: `${g.url}?lang=${LOCALE}` });
-          out.push(`<a class="gl-send-btn remind" data-act="remind" target="_blank" rel="noopener noreferrer" href="https://wa.me/${tel}?text=${encodeURIComponent(remindText)}" title="${esc(tx(state === 'opened' ? 'list.remindTitleOpened' : 'list.remindTitleNotOpened'))}"><svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><path fill="currentColor" d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-1.7 1.7A1 1 0 0 0 4 19.4h16a1 1 0 0 0 .7-1.7z"/></svg>${esc(tx('list.remind'))}</a>`);
+          out.push(`<a class="gl-send-btn remind" data-act="remind" target="_blank" rel="noopener noreferrer" href="https://wa.me/${tel}?text=${encodeURIComponent(waHead + remindText)}" title="${esc(tx(state === 'opened' ? 'list.remindTitleOpened' : 'list.remindTitleNotOpened'))}"><svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><path fill="currentColor" d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-1.7 1.7A1 1 0 0 0 4 19.4h16a1 1 0 0 0 .7-1.7z"/></svg>${esc(tx('list.remind'))}</a>`);
         }
       }
       if (g.hasEmail) {

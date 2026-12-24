@@ -236,6 +236,7 @@
       "callChip": "Arandı",
       "callChipTitle": "{{n}} kez arandı · son: {{date}} · {{result}}",
       "callPrev": "Daha önce {{n}} kez arandı · son: {{date}} · {{result}}",
+      "waHeader": "*Zeynep & Enis'in Düğünü*\n*16 Ocak 2027, Cumartesi*",
       "remind": "Hatırlat",
       "remindTitleNotOpened": "Davetiye açılmadı — WhatsApp ile samimi bir hatırlatma gönder",
       "remindTitleOpened": "Davetiye açıldı ama yanıt yok — WhatsApp ile samimi bir hatırlatma gönder",

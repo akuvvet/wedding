@@ -236,6 +236,7 @@
       "callChip": "Called",
       "callChipTitle": "Called {{n}}× · last: {{date}} · {{result}}",
       "callPrev": "Already called {{n}}× · last: {{date}} · {{result}}",
+      "waHeader": "*Wedding of Zeynep & Enis*\n*Saturday, 16 January 2027*",
       "remind": "Remind",
       "remindTitleNotOpened": "Invitation not opened — send a friendly reminder via WhatsApp",
       "remindTitleOpened": "Invitation opened but no answer — send a friendly reminder via WhatsApp",
